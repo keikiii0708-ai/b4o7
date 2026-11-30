@@ -1,4 +1,4 @@
-const CACHE = "b4o7-v7";
+const CACHE = "b4o7-v8";
 
 const ASSETS = [
   "./",
@@ -18,10 +18,12 @@ const ASSETS = [
   "./js/demo.js",
   "./js/reminders.js",
   "./js/store.js",
+  "./js/backfill.js",
   "./js/ui.js",
   "./js/motion.js",
   "./js/notes.js",
   "./js/views/home.js",
+  "./js/views/backfill.js",
   "./js/views/notes.js",
   "./js/views/goals.js",
   "./js/views/sleep.js",

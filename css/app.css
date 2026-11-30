@@ -163,7 +163,6 @@ h1, h2, h3, p { margin: 0; }
 .series-id { display: flex; gap: 12px; min-width: 0; flex: 1; align-items: center; }
 .series-copy { min-width: 0; }
 .series-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
-.series-foot { padding-top: 14px; }
 .emoji { font-size: 22px; line-height: 1; width: 28px; text-align: center; flex: none; }
 .goal-name {
   font-size: 20px;
@@ -197,6 +196,44 @@ h1, h2, h3, p { margin: 0; }
 .hero-action .inline-form { width: 100%; }
 .hero-action .inline-form input { flex: 1; width: auto; }
 .hero-action .hint { margin-top: 0; }
+.series-foot { padding-top: 14px; display: grid; justify-items: end; gap: 2px; }
+.series-foot .spread { width: 100%; justify-self: stretch; }
+.detail-foot { padding: 12px 8px 4px; }
+.backfill-link {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  min-height: 36px;
+  padding: 4px 2px;
+}
+.hero-action .backfill-link { justify-self: center; min-height: 32px; }
+.backfill-lead { color: var(--dim); font-size: 15px; margin-top: 8px; }
+.backfill-empty { margin-top: 16px; }
+.backfill-list { display: grid; gap: 8px; margin-top: 16px; }
+.backfill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #101114;
+}
+.backfill-copy { min-width: 0; }
+.backfill-copy strong {
+  display: block;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.backfill-copy .hint { margin-top: 2px; }
+.backfill-action { flex: none; }
+.backfill-action .inline-form input { width: 72px; }
+.backfill-flag { color: var(--dim); }
 
 .week-dots { margin: 16px 0 0; }
 .dots, .dot-letters { display: grid; grid-template-columns: repeat(7, 1fr); }
@@ -960,7 +997,10 @@ html[lang="zh-CN"] .goal-name,
 html[lang="zh-CN"] .month-label,
 html[lang="zh-CN"] .note-title,
 html[lang="zh-CN"] .compose-title,
-html[lang="zh-CN"] .note-day {
+html[lang="zh-CN"] .note-day,
+html[lang="zh-CN"] .backfill-copy strong,
+html[lang="zh-CN"] .backfill-link,
+html[lang="zh-CN"] .backfill-flag {
   letter-spacing: 0;
 }
 html[lang="zh-CN"] .eyebrow,

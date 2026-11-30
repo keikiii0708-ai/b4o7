@@ -5,6 +5,7 @@ import * as db from "./db.js";
 import { buildDemo } from "./demo.js";
 import { attributeWakeDate, defaultSleepTargets, submissionCheck } from "./sleep.js";
 import { buildGoalWeek, listWeeks } from "./selectors.js";
+import { backfillAllowed, shapeExplicitRecord, shapeThresholdRecord } from "./backfill.js";
 import { prepareNote } from "./notes.js";
 import { makeWeekSnapshot, milestoneProgress, remapSnapshots, snapshotsEqual, timerStatus, validateGoalConfig } from "./scoring.js";
 
@@ -262,34 +263,28 @@ export async function deleteGoal(id) {
   await refresh();
 }
 
-export async function setDayExplicit(goalId, date, explicit) {
+export async function setDayExplicit(goalId, date, explicit, options = {}) {
   const id = `${goalId}:${date}`;
   const existing = state.dailyRecords.find((record) => record.id === id) || null;
-  if (explicit == null && existing && !existing.timerStartedAt && existing.thresholdValue == null) {
+  const { record, remove } = shapeExplicitRecord(existing, {
+    goalId,
+    date,
+    explicit,
+    backfill: Boolean(options.backfill) && backfillAllowed(date, today()),
+    now: new Date().toISOString(),
+  });
+  if (remove) {
+    if (!existing) return;
     await db.del("dailyRecords", id);
     await refresh();
     return;
   }
-  const now = new Date().toISOString();
-  await db.put("dailyRecords", {
-    id,
-    goalId,
-    date,
-    explicit,
-    timerStartedAt: existing?.timerStartedAt ?? null,
-    timerEndedAt: existing?.timerEndedAt ?? null,
-    thresholdValue: existing?.thresholdValue ?? null,
-    corrected: Boolean(existing && existing.explicit !== explicit),
-    originalExplicit: existing?.originalExplicit ?? existing?.explicit ?? null,
-    note: existing?.note || "",
-    demo: existing?.demo || false,
-    createdAt: existing?.createdAt || now,
-    updatedAt: now,
-  });
+  await db.put("dailyRecords", record);
   await refresh();
 }
 
 export async function startTimer(goalId, date) {
+  if (date !== today()) return;
   const id = `${goalId}:${date}`;
   const existing = state.dailyRecords.find((record) => record.id === id);
   if (existing?.timerStartedAt && !existing.timerEndedAt) return;
@@ -323,25 +318,27 @@ export async function cancelTimer(goalId, date) {
   await refresh();
 }
 
-export async function logThreshold(goalId, date, value) {
+export async function logThreshold(goalId, date, value, options = {}) {
   const id = `${goalId}:${date}`;
-  const existing = state.dailyRecords.find((record) => record.id === id);
-  const number = Number(value);
-  const now = new Date().toISOString();
-  await db.put("dailyRecords", {
-    id,
+  const existing = state.dailyRecords.find((record) => record.id === id) || null;
+  const backfill = options.backfill === true
+    ? backfillAllowed(date, today())
+    : options.backfill === false
+      ? false
+      : undefined;
+  const { record, remove } = shapeThresholdRecord(existing, {
     goalId,
     date,
-    explicit: existing?.explicit ?? null,
-    timerStartedAt: existing?.timerStartedAt ?? null,
-    timerEndedAt: existing?.timerEndedAt ?? null,
-    thresholdValue: Number.isFinite(number) ? number : null,
-    corrected: Boolean(existing?.corrected),
-    note: existing?.note || "",
-    demo: false,
-    createdAt: existing?.createdAt || now,
-    updatedAt: now,
+    value,
+    backfill,
+    now: new Date().toISOString(),
   });
+  if (remove && options.backfill === false) {
+    if (existing) await db.del("dailyRecords", id);
+    await refresh();
+    return;
+  }
+  await db.put("dailyRecords", record);
   await refresh();
 }
 

@@ -40,6 +40,7 @@ import {
 } from "./store.js";
 import { installMotion, syncMotion } from "./motion.js";
 import { formatClock, h, icon, renderModal, showToast } from "./ui.js";
+import { renderBackfillSheet } from "./views/backfill.js";
 import { renderGoals } from "./views/goals.js";
 import { renderHistory } from "./views/history.js";
 import { renderHome } from "./views/home.js";
@@ -198,6 +199,9 @@ function paint() {
     console.error(error);
     view = h("p", { class: "error", text: t("error.screen") });
   }
+  const backfillOpen = Boolean(memory.backfill?.goalId)
+    && state.goals.some((goal) => goal.id === memory.backfill.goalId);
+  if (memory.backfill && !backfillOpen) memory.backfill = null;
   const shell = h("div", { class: "app" }, [
     h("main", { class: "main", "data-view": route.name }, [view]),
     tabbar(),
@@ -205,12 +209,13 @@ function paint() {
       h("span", { text: t("update.ready") }),
       h("button", { class: "btn primary small", onClick: reloadApp }, t("action.reload")),
     ]) : null,
+    backfillOpen ? renderBackfillSheet(ctx) : null,
     modal ? renderModal(modal, () => { modal = null; paint(); }) : null,
   ]);
   const sameRoute = paint.routeKey === location.hash;
   const saved = sameRoute ? captureView(app) : null;
   app.replaceChildren(shell);
-  const sheetOpen = route.name === "goal-edit" || route.name === "sleep-day" || route.name === "review";
+  const sheetOpen = route.name === "goal-edit" || route.name === "sleep-day" || route.name === "review" || backfillOpen;
   document.body.classList.toggle("modal-open", Boolean(modal) || sheetOpen);
   if (!sameRoute) {
     paint.routeKey = location.hash;
@@ -359,6 +364,7 @@ function reloadApp() {
 function onHash() {
   route = parseRoute(location.hash);
   modal = null;
+  memory.backfill = null;
   paint();
 }
 

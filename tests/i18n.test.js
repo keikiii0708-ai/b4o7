@@ -264,7 +264,7 @@ describe("stored data stays put", () => {
       weeklyReviews: [],
       rewardClaims: [],
     }, "2026-11-06");
-    assert.match(csv, /^type,date,goal,status,detail,note,corrected/);
+    assert.match(csv, /^type,date,goal,status,detail,note,corrected,backfilled/);
 
     const reason = validateBackup({
       app: "B4O7",

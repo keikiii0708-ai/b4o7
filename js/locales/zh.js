@@ -377,6 +377,7 @@ export const zh = {
     noDuration: "还没有时长",
     addNote: "写一句",
     clear: "清除",
+    backfilled: "补记",
     rewards: "奖励",
     claimed: "已领取",
     unlocked: "已解锁",
@@ -394,6 +395,18 @@ export const zh = {
   },
   reminder: {
     open: "{name} 今天还没记。",
+  },
+  backfill: {
+    open: "补记",
+    openFor: "为{name}补记",
+    title: "补记",
+    lead: "本周还没结束。昨天也能补，哪怕这一周刚刚开始。更早的日子保持原来的分数。要改其中一天，去记录里打开它。",
+    empty: "还没有可以补的日子。昨天和本周已经过去的日子会出现在这里。",
+    yesterday: "昨天",
+    timerHint: "过去的日子不能再跑计时。记上仍算完成这次。",
+    amountHint: "达到 {target} {label} 算赢。",
+    sleepHint: "睡眠的输赢来自记下的那一夜。",
+    openSleep: "去睡眠里记",
   },
   notes: {
     title: "记事",

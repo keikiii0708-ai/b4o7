@@ -43,6 +43,7 @@ On a Mac, open the same address in a browser. The layout stays in a centered col
 - You choose a target from 1 to 7. The default is 4.
 - Today is pending until you win it. A pending day is never shown as a loss.
 - A past day with no win counts as a loss, unless it is a rest day or the goal did not exist yet.
+- You can fill in a missed day from this week, and yesterday even if the week just turned. Future days stay closed. Older days stay as scored; History can still correct one day. Rest days stay neutral. A count still needs its number. A timer cannot run backward, so marking the day counts as that session. Sleep still comes from the Sleep screen.
 - Rest days are neutral. You cannot set so many rest days that the target becomes impossible.
 - When your wins reach the target, the series is won. You can keep logging. Extra wins still count.
 - The series closes when the target is out of reach, or when the week ends below the target.

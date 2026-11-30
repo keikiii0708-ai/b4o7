@@ -96,7 +96,7 @@ export function backupToRows(backup) {
 }
 
 export function buildCsv(state, today) {
-  const rows = [["type", "date", "goal", "status", "detail", "note", "corrected"]];
+  const rows = [["type", "date", "goal", "status", "detail", "note", "corrected", "backfilled"]];
   for (const goal of state.goals) {
     for (const week of listWeeks(goal, state, today)) {
       week.dates.forEach((date, index) => {
@@ -115,6 +115,7 @@ export function buildCsv(state, today) {
           detail,
           record?.note || "",
           record?.corrected ? "yes" : "",
+          record?.backfilled ? "yes" : "",
         ]);
       });
     }
@@ -129,10 +130,11 @@ export function buildCsv(state, today) {
       evaluation.durationLabel || "",
       sleep.note || "",
       sleep.corrected ? "yes" : "",
+      "",
     ]);
   }
   for (const entry of state.journal) {
-    rows.push(["journal", entry.date, "", entry.mood || "", "", entry.body || "", ""]);
+    rows.push(["journal", entry.date, "", entry.mood || "", "", entry.body || "", "", ""]);
   }
   for (const note of state.notes || []) {
     const lines = (note.items || [])
@@ -147,6 +149,7 @@ export function buildCsv(state, today) {
       note.countdownDate || "",
       written,
       "",
+      "",
     ]);
   }
   for (const review of state.weeklyReviews) {
@@ -157,6 +160,7 @@ export function buildCsv(state, today) {
       review.skipped ? "skipped" : "saved",
       review.wentWell || "",
       [review.heldBack, review.improve].filter(Boolean).join(" | "),
+      "",
       "",
     ]);
   }
@@ -169,6 +173,7 @@ export function buildCsv(state, today) {
       claim.claimedAt ? "claimed" : "unlocked",
       claim.reward?.name || "",
       claim.claimedAt || claim.unlockedAt || "",
+      "",
       "",
     ]);
   }

@@ -5,6 +5,7 @@ import { shouldRemindBackup } from "../reminders.js";
 import { buildGoalWeek } from "../selectors.js";
 import { evaluateSleep, findOpenSleep } from "../sleep.js";
 import { MOODS, emptyState, h, meter, renderTodayAction, seriesCard, topbar } from "../ui.js";
+import { backfillLink } from "./backfill.js";
 
 export function renderHome(ctx) {
   const active = ctx.state.goals.filter((goal) => goal.status === "active");
@@ -54,10 +55,19 @@ function homeFilled(ctx, ranked) {
     weekStartsOn: ctx.state.settings.weekStartsOn,
     featured,
     onOpen: () => ctx.go(`/goals/${goal.id}`),
-    footer: h("div", { class: featured ? "hero-action" : "spread series-foot" }, [
-      h("span", { class: "hint", text: actionHint(goal, week) }),
-      renderTodayAction(ctx, goal, week),
-    ]),
+    footer: featured
+      ? h("div", { class: "hero-action" }, [
+        h("span", { class: "hint", text: actionHint(goal, week) }),
+        renderTodayAction(ctx, goal, week),
+        backfillLink(ctx, goal),
+      ])
+      : h("div", { class: "series-foot" }, [
+        h("div", { class: "spread" }, [
+          h("span", { class: "hint", text: actionHint(goal, week) }),
+          renderTodayAction(ctx, goal, week),
+        ]),
+        backfillLink(ctx, goal),
+      ]),
   });
   return h("div", { class: "home-grid" }, [
     h("section", { class: "home-primary" }, [
