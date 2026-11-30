@@ -398,6 +398,7 @@ export const en = {
     noDuration: "No duration yet",
     addNote: "Add a note",
     clear: "Clear",
+    backfilled: "Backfilled",
     rewards: "Rewards",
     claimed: "claimed",
     unlocked: "unlocked",
@@ -415,6 +416,18 @@ export const en = {
   },
   reminder: {
     open: "{name} is still open today.",
+  },
+  backfill: {
+    open: "Log a past day",
+    openFor: "Log a past day for {name}",
+    title: "Log a past day",
+    lead: "This week is still open. Yesterday counts even when the week just turned. Earlier days stay as they were scored. Open History to correct one of those.",
+    empty: "Nothing to fill in yet. Yesterday and the days already past this week show up here.",
+    yesterday: "Yesterday",
+    timerHint: "A past day cannot run the timer. Marking it still counts as the session.",
+    amountHint: "{target} {label} counts as a win.",
+    sleepHint: "Sleep wins come from the night you record.",
+    openSleep: "Open Sleep",
   },
   notes: {
     title: "Notes",

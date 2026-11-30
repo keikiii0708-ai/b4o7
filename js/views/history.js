@@ -164,6 +164,7 @@ function dayGoal(ctx, goal, date) {
       h("span", { class: `pill ${state === "win" ? "win" : state === "loss" ? "loss" : ""}`, text: stateLabel(state) }),
     ]),
     record?.corrected ? h("p", { class: "hint", text: t("sleep.corrected") }) : null,
+    record?.backfilled ? h("p", { class: "hint backfill-flag", text: t("history.backfilled") }) : null,
     h("div", { class: "correct-row" }, [
       ["win", t("state.win")],
       ["loss", t("state.loss")],

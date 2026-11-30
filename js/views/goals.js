@@ -4,6 +4,7 @@ import { validateGoalConfig } from "../scoring.js";
 import { buildGoalWeek, goalStats, milestoneCards } from "../selectors.js";
 import { blankGoal, fileToImageBlob, uid } from "../store.js";
 import { ICON_CHOICES, h, imageUrl, progressRing, renderTodayAction, seriesCard, sheetFrame, showToast, topbar } from "../ui.js";
+import { backfillLink } from "./backfill.js";
 
 let editor = null;
 
@@ -71,9 +72,12 @@ function renderDetail(ctx) {
       weekStartsOn: ctx.state.settings.weekStartsOn,
       featured: true,
       onOpen: null,
-      footer: h("div", { class: "spread", style: { padding: "12px 8px 4px" } }, [
-        h("span", { class: "hint", text: formatPrettyDate(ctx.today) }),
-        goal.status === "active" ? renderTodayAction(ctx, goal, week) : h("span", { class: "pill", text: goalStatusLabel(goal.status) }),
+      footer: h("div", { class: "series-foot detail-foot" }, [
+        h("div", { class: "spread" }, [
+          h("span", { class: "hint", text: formatPrettyDate(ctx.today) }),
+          goal.status === "active" ? renderTodayAction(ctx, goal, week) : h("span", { class: "pill", text: goalStatusLabel(goal.status) }),
+        ]),
+        goal.status === "active" ? backfillLink(ctx, goal) : null,
       ]),
     }),
     goal.description ? h("p", { class: "muted", style: { marginTop: "14px" }, text: goal.description }) : null,

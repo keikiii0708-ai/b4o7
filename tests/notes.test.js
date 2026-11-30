@@ -261,7 +261,7 @@ describe("checklist motion", () => {
     assert.equal([...view.matchAll(/armCheck\(key\)/g)].length, 2);
     assert.match(view, /checkHost\(key, item\.checked\)/);
     const sw = readFileSync(`${root}/sw.js`, "utf8");
-    assert.match(sw, /const CACHE = "b4o7-v7"/);
+    assert.match(sw, /const CACHE = "b4o7-v8"/);
     assert.match(sw, /"\.\/js\/notes\.js"/);
     assert.match(sw, /"\.\/js\/views\/notes\.js"/);
   });
