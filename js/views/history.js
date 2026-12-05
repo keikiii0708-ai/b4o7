@@ -3,8 +3,9 @@ import { displayDuration, historySummary, moodLabel, stateLabel, t, weekLabel } 
 import { goalStats, monthDaysForGoal, performanceForMonth } from "../selectors.js";
 import { sleepSessionForDate, evaluateSleep } from "../sleep.js";
 import { buildGoalWeek } from "../selectors.js";
+import { comebackFresh, motionReduced } from "../motion.js";
 import { MOODS, calendar, checkMark, formatPercent, h, monthSwitcher, progressRing, sheetFrame, topbar } from "../ui.js";
-import { statusLabel } from "../scoring.js";
+import { comebackLine, recoveryBadge, statusLabel } from "../scoring.js";
 
 export function renderHistory(ctx) {
   if (ctx.route.name === "day") return renderDay(ctx);
@@ -67,16 +68,33 @@ function goalHistory(ctx, goal, month) {
       onPick: (date) => ctx.go(`/history/day/${date}`),
     }),
     h("p", { class: "eyebrow", text: t("history.series") }),
-    h("div", { class: "list" }, recent.map((week) => h("button", {
-      class: "list-row",
-      onClick: () => ctx.go(`/history/review/${week.weekStart}`),
-    }, [
-      progressRing(week.dayStates, { size: 32, hidden: true }),
-      h("span", { class: "grow" }, [
-        h("strong", { text: `${weekLabel(week.meta.number)}  ${week.result.score}` }),
-        h("span", { class: "sub", text: `${formatRange(week.weekStart, week.weekEnd)} · ${statusLabel(week.result.status)}` }),
-      ]),
-    ]))),
+    h("div", { class: "list" }, recent.map((week) => {
+      const badge = recoveryBadge(week.recovery);
+      const attempt = badge ? "" : comebackLine(week.comeback);
+      const celebrateKey = `badge:${goal.id}:${week.weekStart}`;
+      const fresh = week.recovery?.kind === "recovered" && comebackFresh(celebrateKey);
+      const kind = week.recovery?.kind || week.comeback?.kind || "";
+      const mark = {
+        class: `badge ${kind}${fresh && !motionReduced() ? " just-recovered" : ""}`,
+        text: badge || attempt,
+      };
+      if (week.recovery?.kind) mark["data-recovery"] = week.recovery.kind;
+      if (fresh) mark["data-comeback-key"] = celebrateKey;
+      return h("button", {
+        class: "list-row",
+        onClick: () => ctx.go(`/history/review/${week.weekStart}`),
+      }, [
+        progressRing(week.dayStates, { size: 32, hidden: true }),
+        h("span", { class: "grow" }, [
+          h("strong", { text: `${weekLabel(week.meta.number)}  ${week.result.score}` }),
+          h("span", { class: "sub" }, [
+            h("span", { text: formatRange(week.weekStart, week.weekEnd) }),
+            h("span", { text: statusLabel(week.result.status) }),
+          ]),
+        ]),
+        (badge || attempt) ? h("span", mark) : null,
+      ]);
+    })),
   ]);
 }
 

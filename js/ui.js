@@ -1,7 +1,7 @@
 import { formatPrettyDate, weekDayLetters } from "./dates.js";
 import { stateLabel, t } from "./i18n.js";
-import { CHECK_PATH, armCheck } from "./motion.js";
-import { statusLabel, timerStatus } from "./scoring.js";
+import { CHECK_PATH, armCheck, comebackFresh, motionReduced } from "./motion.js";
+import { comebackLine, statusLabel, timerStatus } from "./scoring.js";
 
 const urls = new Map();
 
@@ -219,7 +219,14 @@ export function seriesCard({ goal, week, weekStartsOn, featured, footer, onOpen 
   const open = typeof onOpen === "function";
   const letters = weekDayLetters(weekStartsOn);
   const ring = progressRing(week.dayStates, { size: featured ? 108 : 52, hidden: true });
-  return h("article", { class: `card series ${result.status}${featured ? " featured" : ""}` }, [
+  const line = comebackLine(week.comeback);
+  const celebrateKey = `card:${goal.id}:${week.weekStart}`;
+  const fresh = week.comeback?.kind === "recovered" && comebackFresh(celebrateKey);
+  const article = {
+    class: `card series ${result.status}${featured ? " featured" : ""}${fresh && !motionReduced() ? " just-recovered" : ""}`,
+  };
+  if (fresh) article["data-comeback-key"] = celebrateKey;
+  return h("article", article, [
     h(open ? "button" : "div", { class: "series-hit", onClick: open ? onOpen : null }, [
       h("div", { class: "series-top" }, [
         h("div", { class: "series-id" }, [
@@ -241,6 +248,14 @@ export function seriesCard({ goal, week, weekStartsOn, featured, footer, onOpen 
       h("p", { class: "copy", text: week.copy }),
       dots(week.dayStates, letters),
       meter(result.wins, result.target, `meter:${goal.id}:${week.weekStart}`),
+      line ? h("p", {
+        class: `comeback-line ${week.comeback.kind}`,
+        "data-comeback": week.comeback.kind,
+        "data-metric-key": week.comeback.kind === "open" || week.comeback.kind === "recovered"
+          ? `comeback:${goal.id}:${week.weekStart}`
+          : null,
+        text: line,
+      }) : null,
     ]),
     footer || null,
   ]);

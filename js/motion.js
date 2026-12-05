@@ -373,6 +373,27 @@ export function armCheck(key) {
   armed.set(String(key), performance.now() + 1200);
 }
 
+const comebacks = new Map();
+
+export function armComeback(key) {
+  if (!key || typeof performance === "undefined") return;
+  comebacks.set(String(key), performance.now() + 8000);
+}
+
+export function comebackFresh(key, now = typeof performance === "undefined" ? 0 : performance.now()) {
+  const expires = comebacks.get(String(key || ""));
+  if (expires == null) return false;
+  if (now > expires) {
+    comebacks.delete(String(key));
+    return false;
+  }
+  return true;
+}
+
+export function settleComeback(key) {
+  comebacks.delete(String(key || ""));
+}
+
 function armFresh(key, now) {
   const expires = armed.get(key);
   if (expires == null) return false;
@@ -472,7 +493,58 @@ function tick(root, now) {
   if (syncMetrics(root, now, reduced)) live = true;
   if (syncMeters(root, now, reduced)) live = true;
   if (syncIcon(root, now, reduced)) live = true;
+  syncComebacks(root, reduced);
   return live;
+}
+
+function syncComebacks(root, reduced) {
+  for (const el of root.querySelectorAll("[data-comeback-key]")) {
+    const key = el.dataset.comebackKey;
+    if (!comebackFresh(key)) continue;
+    if (!reduced && el.dataset.comebackPlayed !== "1") {
+      el.dataset.comebackPlayed = "1";
+      el.classList.add("just-recovered");
+      burstAt(el);
+    }
+    settleComeback(key);
+  }
+}
+
+function burstAt(el) {
+  if (motionReduced() || typeof el?.animate !== "function" || typeof document === "undefined") return;
+  const rect = el.getBoundingClientRect();
+  if (!rect.width && !rect.height) return;
+  const layer = document.createElement("span");
+  layer.className = "nav-burst";
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.left = `${rect.left + rect.width / 2}px`;
+  layer.style.top = `${rect.top + Math.min(rect.height * 0.35, 80)}px`;
+  const dots = particleField(7);
+  let pending = 0;
+  for (const dot of dots) {
+    const node = document.createElement("span");
+    node.style.width = `${dot.size}px`;
+    node.style.height = `${dot.size}px`;
+    node.style.marginLeft = `${-dot.size / 2}px`;
+    node.style.marginTop = `${-dot.size / 2}px`;
+    layer.append(node);
+    try {
+      const anim = node.animate([
+        { transform: "translate(0px, 0px) scale(1)", opacity: 0.95, offset: 0 },
+        { transform: `translate(${dot.x * 0.82}px, ${dot.y * 0.82}px) scale(1)`, opacity: 0.9, offset: 0.62 },
+        { transform: `translate(${dot.x}px, ${dot.y}px) scale(0.6)`, opacity: 0, offset: 1 },
+      ], { duration: BURST_MS, easing: "linear", fill: "forwards" });
+      pending += 1;
+      anim.onfinish = () => {
+        pending -= 1;
+        if (pending <= 0) layer.remove();
+      };
+    } catch {
+      node.remove();
+    }
+  }
+  if (!layer.childElementCount) return;
+  document.body.append(layer);
 }
 
 function beginPress(button, mode, pointerId, point) {

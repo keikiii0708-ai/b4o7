@@ -228,7 +228,7 @@ function paint() {
 
 // A repaint rebuilds the whole DOM. Keep scroll offsets, focus, and open sheets
 // steady so picking an option does not throw the page back to the top.
-const STATE_CLASSES = new Set(["on", "active"]);
+const STATE_CLASSES = new Set(["on", "active", "just-recovered"]);
 
 function signature(el) {
   // Ignore selection classes so a button keeps its key when it becomes "on".

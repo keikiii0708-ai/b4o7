@@ -126,6 +126,43 @@ export function evaluateWeek({ states, target, today, weekEnd }) {
   };
 }
 
+/** Days that can still be wins: not a rest day, not paused, and not before the goal existed. */
+export function countPlayableDays(dates, { restDays = [], skipIntervals = [], createdOn = "" } = {}) {
+  let count = 0;
+  for (const date of dates) {
+    if (createdOn && date < createdOn) continue;
+    if (dateInIntervals(date, skipIntervals)) continue;
+    if (restDays.includes(weekdayIndex(date))) continue;
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * The series after a closed loss can bring that loss back.
+ * Make-up total = that week's target + its shortfall (4 with 3 wins → 5).
+ * Only the very next series counts. A later week cannot settle an older debt,
+ * and a new loss offers a make-up from its own shortfall only.
+ * A total above 7, or above the days still available, is not a target.
+ */
+export function judgeComeback(previous, next) {
+  if (!previous?.result || !next?.result) return null;
+  if (previous.result.status !== "lost" || !previous.result.weekClosed) return null;
+  const target = previous.result.target;
+  const shortfall = target - previous.result.wins;
+  if (shortfall <= 0) return null;
+  const required = target + shortfall;
+  const wins = next.result.wins;
+  const live = wins + next.result.chances;
+  const playable = Number.isInteger(next.playable) ? next.playable : 7;
+  const link = { required, shortfall, playable, wins, target: next.result.target };
+  if (required > 7) return { ...link, kind: "unrecoverable" };
+  if (wins >= required) return { ...link, kind: "recovered" };
+  if (required > playable && live < required) return { ...link, kind: "unrecoverable" };
+  if (live < required) return { ...link, kind: "missed" };
+  return { ...link, kind: "open" };
+}
+
 export function seriesCopy(result) {
   if (result.status === "won") {
     if (result.wins > result.target) return t("series.wonExtra");
@@ -142,6 +179,24 @@ export function statusLabel(status) {
   if (status === "won") return t("series.statusWon");
   if (status === "lost") return t("series.statusLost");
   return t("series.statusLive");
+}
+
+export function comebackLine(link) {
+  if (!link) return "";
+  if (link.kind === "recovered") return t("comeback.recovered", { wins: link.wins, target: link.required });
+  if (link.kind === "open") return t("comeback.progress", { wins: link.wins, target: link.required });
+  if (link.kind === "missed") return t("comeback.missed");
+  if (link.kind === "unrecoverable") return t("comeback.unrecoverable");
+  return "";
+}
+
+export function recoveryBadge(link) {
+  if (!link) return "";
+  if (link.kind === "recovered") return t("comeback.badgeRecovered");
+  if (link.kind === "missed") return t("comeback.badgeMissed");
+  if (link.kind === "unrecoverable") return t("comeback.badgeUnrecoverable");
+  if (link.kind === "open") return t("comeback.badgeOpen");
+  return "";
 }
 
 function rewardSnapshot(goal) {
@@ -231,17 +286,28 @@ export function remapSnapshots(oldSnapshots, goal, newWeekStartsOn, today) {
   return out;
 }
 
+function countsAsWin(week) {
+  return week.status === "won" || week.recovered === true;
+}
+
+/**
+ * A recovered series counts as a win for the current streak, the longest streak,
+ * the win rate, and milestones. The week stays marked as a comeback in History.
+ * It does not unlock that week's reward: the reward follows the week's own status.
+ */
 export function streakStats(weeks) {
   let longest = 0;
   let run = 0;
   let totalWon = 0;
   let totalLost = 0;
+  let totalRecovered = 0;
   let successfulDays = 0;
   for (const week of weeks) {
     successfulDays += week.wins || 0;
     if (week.status === "in_progress") continue;
-    if (week.status === "won") {
+    if (countsAsWin(week)) {
       totalWon += 1;
+      if (week.recovered) totalRecovered += 1;
       run += 1;
       if (run > longest) longest = run;
     } else if (week.status === "lost") {
@@ -255,19 +321,20 @@ export function streakStats(weeks) {
     longestStreak: longest,
     totalWon,
     totalLost,
+    totalRecovered,
     winRate: finished === 0 ? null : totalWon / finished,
     totalSuccessfulDays: successfulDays,
   };
 }
 
 export function milestoneProgress(weeks, milestone) {
-  const countable = weeks.filter((week) => week.status === "won" || week.status === "lost");
+  const countable = weeks.filter((week) => countsAsWin(week) || week.status === "lost");
   let consecutive = 0;
   for (let i = countable.length - 1; i >= 0; i -= 1) {
-    if (countable[i].status === "won") consecutive += 1;
+    if (countsAsWin(countable[i])) consecutive += 1;
     else break;
   }
-  const total = countable.filter((week) => week.status === "won").length;
+  const total = countable.filter((week) => countsAsWin(week)).length;
   const current = milestone.kind === "consecutive" ? consecutive : total;
   const reached = current >= milestone.required;
   const unlocked = reached || Boolean(milestone.unlockedAt);

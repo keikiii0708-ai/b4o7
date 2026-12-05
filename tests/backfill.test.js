@@ -194,7 +194,16 @@ describe("how a past day is won", () => {
     });
     assert.equal(cleared.record.thresholdValue, null);
     assert.equal(cleared.record.backfilled, undefined);
-    assert.equal(cleared.remove, true);
+    assert.equal(cleared.record.note, "kept");
+    assert.equal(cleared.remove, false);
+    const emptied = shapeThresholdRecord({ ...met.record, note: "" }, {
+      goalId: "g1",
+      date: "2026-11-04",
+      value: "",
+      backfill: true,
+      now: NOW,
+    });
+    assert.equal(emptied.remove, true);
     assert.equal(deriveDayState({
       date: "2026-11-04",
       today: "2026-11-05",

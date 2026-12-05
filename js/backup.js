@@ -54,7 +54,7 @@ export function validateBackup(data) {
   return "";
 }
 
-export async function buildBackup(state) {
+export async function buildBackup(state, todayIso) {
   const images = [];
   for (const image of state.images || []) {
     images.push({
@@ -79,8 +79,60 @@ export async function buildBackup(state) {
     weekSnapshots: state.weekSnapshots,
     rewardClaims: state.rewardClaims,
     notes: state.notes || [],
+    seriesResults: /^\d{4}-\d{2}-\d{2}$/.test(todayIso || "") ? collectSeriesResults(state, todayIso) : [],
     images,
   };
+}
+
+function linkTarget(link) {
+  if (!link || link.kind === "unrecoverable") return null;
+  return link.required;
+}
+
+export function collectSeriesResults(state, todayIso) {
+  const rows = [];
+  for (const goal of state.goals || []) {
+    for (const week of listWeeks(goal, state, todayIso)) {
+      rows.push({
+        goalId: goal.id,
+        name: goal.name,
+        weekStart: week.weekStart,
+        weekEnd: week.weekEnd,
+        target: week.result.target,
+        wins: week.result.wins,
+        losses: week.result.losses,
+        status: week.result.status,
+        score: week.result.score,
+        recovery: week.recovery?.kind || null,
+        comeback: week.comeback?.kind || null,
+        comebackWins: week.comeback?.wins ?? null,
+        comebackTarget: linkTarget(week.comeback),
+        recoveryTarget: linkTarget(week.recovery),
+      });
+    }
+  }
+  return rows;
+}
+
+function seriesStatus(week) {
+  const kind = week.recovery?.kind;
+  if (kind === "recovered") return "recovered";
+  if (kind === "missed") return "missed";
+  if (kind === "unrecoverable") return "unrecoverable";
+  if (kind === "open") return "comeback_open";
+  return week.result.status;
+}
+
+function seriesDetail(week) {
+  const parts = [week.meta?.label, week.result.score, `target ${week.result.target}`];
+  const attempt = week.comeback;
+  if (attempt?.kind === "open" || attempt?.kind === "recovered") parts.push(`comeback ${attempt.wins}/${attempt.required}`);
+  else if (attempt?.kind === "missed") parts.push("comeback missed");
+  else if (attempt?.kind === "unrecoverable") parts.push("not recoverable");
+  if (week.recovery?.kind === "recovered") parts.push("recovered");
+  else if (week.recovery?.kind === "missed") parts.push("comeback missed");
+  else if (week.recovery?.kind === "unrecoverable") parts.push("not recoverable");
+  return parts.filter(Boolean).join(" ");
 }
 
 export function backupToRows(backup) {
@@ -98,7 +150,8 @@ export function backupToRows(backup) {
 export function buildCsv(state, today) {
   const rows = [["type", "date", "goal", "status", "detail", "note", "corrected", "backfilled"]];
   for (const goal of state.goals) {
-    for (const week of listWeeks(goal, state, today)) {
+    const weeks = listWeeks(goal, state, today);
+    for (const week of weeks) {
       week.dates.forEach((date, index) => {
         if (date > today) return;
         const record = state.dailyRecords.find((item) => item.goalId === goal.id && item.date === date);
@@ -118,6 +171,9 @@ export function buildCsv(state, today) {
           record?.backfilled ? "yes" : "",
         ]);
       });
+    }
+    for (const week of weeks) {
+      rows.push(["series", week.weekStart, goal.name, seriesStatus(week), seriesDetail(week), "", "", ""]);
     }
   }
   for (const sleep of state.sleepRecords) {
