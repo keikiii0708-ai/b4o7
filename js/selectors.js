@@ -1,7 +1,9 @@
 import { addDays, weekMeta } from "./dates.js";
 import {
+  countPlayableDays,
   deriveDayState,
   evaluateWeek,
+  judgeComeback,
   makeWeekSnapshot,
   milestoneProgress,
   monthPerformance,
@@ -11,11 +13,16 @@ import {
 } from "./scoring.js";
 import { sleepSessionForDate } from "./sleep.js";
 
-export function buildGoalWeek(goal, state, weekStart, today, nowMs = Date.now()) {
+function createdOn(goal) {
+  return String(goal.createdOn || goal.createdAt || "").slice(0, 10);
+}
+
+export function buildWeekCore(goal, state, weekStart, today, nowMs = Date.now()) {
   const weekStartsOn = state.settings?.weekStartsOn || "monday";
   const dates = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
   const stored = (state.weekSnapshots || []).find((snapshot) => snapshot.id === `${goal.id}:${weekStart}`);
   const snapshot = stored || makeWeekSnapshot(goal, weekStart, weekStartsOn, null);
+  const born = createdOn(goal);
   const dayStates = dates.map((date) => {
     const record = (state.dailyRecords || []).find((item) => item.goalId === goal.id && item.date === date) || null;
     const session = snapshot.completionMethod === "sleep"
@@ -31,7 +38,7 @@ export function buildGoalWeek(goal, state, weekStart, today, nowMs = Date.now())
       thresholdTarget: snapshot.thresholdTarget,
       sleepEval: session?.evaluation || null,
       skipIntervals: goal.skipIntervals || [],
-      createdOn: String(goal.createdOn || goal.createdAt || "").slice(0, 10),
+      createdOn: born,
       nowMs,
     });
   });
@@ -49,11 +56,30 @@ export function buildGoalWeek(goal, state, weekStart, today, nowMs = Date.now())
     dates,
     dayStates,
     result,
+    playable: countPlayableDays(dates, {
+      restDays: snapshot.restDays || [],
+      skipIntervals: goal.skipIntervals || [],
+      createdOn: born,
+    }),
     snapshot,
     copy: seriesCopy(result),
     meta: weekMeta(weekStart, snapshot.weekStartsOn || weekStartsOn),
     claim,
     rewardStatus: snapshot.reward ? rewardState(result.status, claim) : null,
+  };
+}
+
+export function buildGoalWeek(goal, state, weekStart, today, nowMs = Date.now()) {
+  const weekStartsOn = state.settings?.weekStartsOn || "monday";
+  const week = buildWeekCore(goal, state, weekStart, today, nowMs);
+  const origin = String(goal.createdAt || goal.createdOn || today).slice(0, 10);
+  const first = weekMeta(origin, weekStartsOn).start;
+  const prevStart = addDays(weekStart, -7);
+  const previous = prevStart >= first ? buildWeekCore(goal, state, prevStart, today, nowMs) : null;
+  return {
+    ...week,
+    comeback: previous ? judgeComeback(previous, week) : null,
+    recovery: null,
   };
 }
 
@@ -64,10 +90,14 @@ export function listWeeks(goal, state, today, nowMs = Date.now()) {
   const current = weekStartOf(today, weekStartsOn);
   const weeks = [];
   while (cursor <= current) {
-    weeks.push(buildGoalWeek(goal, state, cursor, today, nowMs));
+    weeks.push(buildWeekCore(goal, state, cursor, today, nowMs));
     cursor = addDays(cursor, 7);
   }
-  return weeks;
+  return weeks.map((week, index) => ({
+    ...week,
+    comeback: index > 0 ? judgeComeback(weeks[index - 1], week) : null,
+    recovery: index + 1 < weeks.length ? judgeComeback(week, weeks[index + 1]) : null,
+  }));
 }
 
 function weekStartOf(iso, weekStartsOn) {
@@ -78,18 +108,23 @@ function buildWeekStart(iso, weekStartsOn) {
   return weekMeta(iso, weekStartsOn).start;
 }
 
-export function goalStats(goal, state, today, nowMs = Date.now()) {
-  const weeks = listWeeks(goal, state, today, nowMs);
-  const stats = streakStats(weeks.map((week) => ({
+export function seriesRecord(week) {
+  return {
     status: week.result.status,
     wins: week.result.wins,
-  })));
+    recovered: week.recovery?.kind === "recovered",
+  };
+}
+
+export function goalStats(goal, state, today, nowMs = Date.now()) {
+  const weeks = listWeeks(goal, state, today, nowMs);
+  const stats = streakStats(weeks.map(seriesRecord));
   return { weeks, stats };
 }
 
 export function milestoneCards(goal, state, today, nowMs = Date.now()) {
   const { weeks } = goalStats(goal, state, today, nowMs);
-  const inputs = weeks.map((week) => ({ status: week.result.status, wins: week.result.wins }));
+  const inputs = weeks.map(seriesRecord);
   return (state.milestones || [])
     .filter((milestone) => milestone.goalId === goal.id)
     .map((milestone) => ({ milestone, progress: milestoneProgress(inputs, milestone) }));

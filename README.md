@@ -50,6 +50,12 @@ On a Mac, open the same address in a browser. The layout stays in a centered col
 - Changing a target later does not rewrite weeks that already happened. The app keeps a snapshot of each week.
 - Week starts on Monday or Sunday. Choose once in Settings. Past targets are kept if you switch later.
 
+If a series closes short, only the next series can bring it back. The make-up total is the original target plus the shortfall: 4 with 3 wins needs 5 next week, and 4 with 2 wins needs 6. That total is never raised above 7. If it would be more than 7, or more than the days still left after rest days and a pause, the loss is marked not recoverable. There is no impossible target.
+
+Reaching the make-up total records the previous series as recovered and wins the current series. Reaching the normal target without the make-up total wins the current series and leaves the previous one a loss. Missing the normal target loses both. That new loss can offer its own make-up the week after, from its own shortfall only. Older debts do not stack. A backfilled day counts like any other win.
+
+A recovered series counts as a win for the current streak, the longest streak, the win rate, and milestones, and History keeps a comeback mark on it. It does not unlock that week's reward. The reward stays with a series that reached its own target. The make-up week can unlock its own reward, because that series was won. The result is calculated from the weeks already saved. Older backups still import, and a new backup includes the series results.
+
 Sleep is its own screen. A night is tied to the morning you wake up. Bedtime, wake time, and the gap are stored with the time zone. “7h 53m” is the recorded interval, not a medical measurement. A night with no wake time stays incomplete. Correcting a night is marked as corrected.
 
 ## Notes

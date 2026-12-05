@@ -4,13 +4,16 @@ import { addDays, captureStamp, currentTimeZone, offsetString, todayISO, weekMet
 import * as db from "./db.js";
 import { buildDemo } from "./demo.js";
 import { attributeWakeDate, defaultSleepTargets, submissionCheck } from "./sleep.js";
-import { buildGoalWeek, listWeeks } from "./selectors.js";
+import { armComeback } from "./motion.js";
+import { buildGoalWeek, listWeeks, seriesRecord } from "./selectors.js";
 import { backfillAllowed, shapeExplicitRecord, shapeThresholdRecord } from "./backfill.js";
 import { prepareNote } from "./notes.js";
 import { makeWeekSnapshot, milestoneProgress, remapSnapshots, snapshotsEqual, timerStatus, validateGoalConfig } from "./scoring.js";
 
 let state = null;
 const listeners = new Set();
+let recoveriesSeeded = false;
+let seenRecovered = new Set();
 
 export function getState() {
   return state;
@@ -112,8 +115,10 @@ async function ensureSnapshots() {
 async function ensureUnlocks() {
   const todayStr = today();
   const now = new Date().toISOString();
+  const noted = [];
   for (const goal of state.goals) {
     const weeks = listWeeks(goal, state, todayStr);
+    noted.push({ goal, weeks });
     for (const week of weeks) {
       if (!week.snapshot.reward) continue;
       const existing = state.rewardClaims.find((claim) => claim.id === `${goal.id}:${week.weekStart}`);
@@ -132,7 +137,7 @@ async function ensureUnlocks() {
         await db.del("rewardClaims", existing.id);
       }
     }
-    const inputs = weeks.map((week) => ({ status: week.result.status, wins: week.result.wins }));
+    const inputs = weeks.map(seriesRecord);
     for (const milestone of state.milestones.filter((item) => item.goalId === goal.id)) {
       if (milestone.unlockedAt) continue;
       if (milestoneProgress(inputs, milestone).reached) {
@@ -140,6 +145,25 @@ async function ensureUnlocks() {
       }
     }
   }
+  noteRecoveries(noted);
+}
+
+function noteRecoveries(entries) {
+  const found = new Set();
+  for (const { goal, weeks } of entries) {
+    for (let index = 0; index < weeks.length; index += 1) {
+      if (weeks[index].recovery?.kind !== "recovered") continue;
+      const id = `${goal.id}:${weeks[index].weekStart}`;
+      found.add(id);
+      const next = weeks[index + 1];
+      if (recoveriesSeeded && !seenRecovered.has(id) && next) {
+        armComeback(`card:${goal.id}:${next.weekStart}`);
+        armComeback(`badge:${goal.id}:${weeks[index].weekStart}`);
+      }
+    }
+  }
+  seenRecovered = found;
+  recoveriesSeeded = true;
 }
 
 async function settleFinishedTimers() {
@@ -582,7 +606,7 @@ export async function saveImage(blob, mime = "image/jpeg", { silent = false } = 
 }
 
 export async function exportBackup() {
-  const payload = await buildBackup(state);
+  const payload = await buildBackup(state, today());
   const stamp = today();
   downloadFile(`b4o7-backup-${stamp}.json`, new Blob([JSON.stringify(payload)], { type: "application/json" }));
   await db.put("settings", { ...state.settings, lastBackupAt: new Date().toISOString(), backupSnoozeUntil: null });

@@ -143,6 +143,35 @@ h1, h2, h3, p { margin: 0; }
 }
 .series { padding: 20px 18px 16px; }
 .series.won { border-color: rgba(141, 191, 143, 0.4); }
+.comeback-line {
+  margin: 12px 0 0;
+  color: var(--sage);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.comeback-line.missed { color: var(--loss); }
+.comeback-line.unrecoverable { color: var(--dim); }
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(141, 191, 143, 0.5);
+  color: var(--sage);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge.open { color: var(--sage-soft); border-color: rgba(141, 191, 143, 0.28); }
+.badge.missed { color: #e4b8b8; border-color: rgba(196, 125, 125, 0.5); }
+.badge.unrecoverable { color: var(--dim); border-color: var(--line-strong); }
 .series.featured {
   padding: 22px 20px 18px;
   background:
@@ -307,7 +336,7 @@ h1, h2, h3, p { margin: 0; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.list-row .sub { color: var(--mute); font-size: 13px; margin-top: 2px; display: block; }
+.list-row .sub { color: var(--mute); font-size: 13px; margin-top: 2px; display: flex; flex-wrap: wrap; gap: 0 6px; }
 .row-score { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; font-size: 17px; font-weight: 650; }
 .row-trail { display: flex; align-items: center; gap: 10px; flex: none; }
 button.list-row::after {
@@ -582,7 +611,7 @@ textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
     #101114;
 }
 .price { color: var(--dim); font-variant-numeric: tabular-nums; margin-top: 6px; }
-.just-unlocked { animation: unlock 720ms ease; }
+.just-unlocked, .just-recovered { animation: unlock 720ms ease; }
 @keyframes unlock {
   0% { box-shadow: 0 0 0 0 rgba(141, 191, 143, 0); }
   45% { box-shadow: 0 0 0 1px rgba(141, 191, 143, 0.7), 0 16px 40px rgba(141, 191, 143, 0.14); }
@@ -1009,6 +1038,8 @@ html[lang="zh-CN"] .slogan,
 html[lang="zh-CN"] .footer-line,
 html[lang="zh-CN"] .note-label,
 html[lang="zh-CN"] .pill,
+html[lang="zh-CN"] .comeback-line,
+html[lang="zh-CN"] .badge,
 html[lang="zh-CN"] .sleep-cta {
   letter-spacing: 0.04em;
 }
